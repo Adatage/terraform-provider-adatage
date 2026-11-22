@@ -9,7 +9,7 @@ import (
 	"github.com/Adatage/terraform-provider-adatage/internal/client"
 )
 
-const svcDatabase = "cloud.external.database.v1.DatabaseService"
+const svcDatabase = "cloud.database.v1.DatabaseService"
 
 var databaseRunning = states{path: "state", ready: []string{"STATE_RUNNING"}, failed: []string{"STATE_ERROR"}}
 

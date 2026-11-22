@@ -1,5 +1,5 @@
 // Package client calls the Adatage Cloud API: ConnectRPC with JSON bodies over HTTP, signed in as a service
-// account (see docs/cloud-platform/service-accounts.md in the platform repository).
+// account (see the service accounts section of CLOUD.md in the platform repository).
 package client
 
 import (
@@ -116,7 +116,7 @@ func (c *Client) assertion() (string, error) {
 	}
 	aud := c.creds.TokenURI
 	if aud == "" {
-		aud = c.API + "/cloud.external.iam.v1.ServiceAccountTokenService/CreateServiceAccountToken"
+		aud = c.API + "/cloud.iam.v1.ServiceAccountTokenService/CreateServiceAccountToken"
 	}
 	jti := make([]byte, 16)
 	rand.Read(jti)
@@ -148,7 +148,7 @@ func (c *Client) bearer(ctx context.Context) (string, error) {
 	aud := c.creds.TokenURI
 	url := aud
 	if url == "" {
-		url = c.API + "/cloud.external.iam.v1.ServiceAccountTokenService/CreateServiceAccountToken"
+		url = c.API + "/cloud.iam.v1.ServiceAccountTokenService/CreateServiceAccountToken"
 	}
 	var out struct {
 		AccessToken string `json:"accessToken"`
@@ -261,7 +261,7 @@ func (c *Client) WaitOperation(ctx context.Context, op map[string]any) (map[stri
 		case <-time.After(2 * time.Second):
 		}
 		var err error
-		if op, err = c.Call(ctx, "cloud.external.compute.v1.OperationService", "GetOperation", map[string]any{"name": name}); err != nil {
+		if op, err = c.Call(ctx, "cloud.compute.v1.OperationService", "GetOperation", map[string]any{"name": name}); err != nil {
 			return op, err
 		}
 	}

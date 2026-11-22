@@ -1,6 +1,6 @@
 # terraform-provider-adatage
 
-Terraform and OpenTofu provider for Adatage Cloud: instances, disks, networks, subnets, firewall rules, public IPs, load balancers, Kubernetes clusters and node pools, roles and service accounts. Documentation for users is in `docs/` (generated, see below); how it works in the platform repository is in `docs/cloud-platform/terraform-provider.md`.
+Terraform and OpenTofu provider for Adatage Cloud: instances, disks, networks, subnets, firewall rules, public IPs, load balancers, Kubernetes clusters and node pools, roles and service accounts. Documentation for users is in `docs/` (generated, see below); how it works in the platform repository is in the Terraform section of `CLOUD.md`.
 
 ```hcl
 terraform {

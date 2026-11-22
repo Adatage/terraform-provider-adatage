@@ -11,17 +11,17 @@ import (
 )
 
 const (
-	svcCompute    = "cloud.external.compute.v1.ComputeService"
-	svcDisk       = "cloud.external.compute.v1.DiskService"
-	svcImage      = "cloud.external.compute.v1.ImageService"
-	svcTemplate   = "cloud.external.compute.v1.TemplateService"
-	svcSnapshot   = "cloud.external.compute.v1.SnapshotService"
-	svcSshKey     = "cloud.external.compute.v1.SshKeyService"
-	svcNetwork    = "cloud.external.network.v1.NetworkService"
-	svcLB         = "cloud.external.network.v1.LoadBalancerService"
-	svcKubernetes = "cloud.external.kubernetes.v1.KubernetesService"
-	svcIam        = "cloud.external.iam.v1.IamService"
-	svcAccounts   = "cloud.external.iam.v1.ServiceAccountService"
+	svcCompute    = "cloud.compute.v1.ComputeService"
+	svcDisk       = "cloud.compute.v1.DiskService"
+	svcImage      = "cloud.compute.v1.ImageService"
+	svcTemplate   = "cloud.compute.v1.TemplateService"
+	svcSnapshot   = "cloud.compute.v1.SnapshotService"
+	svcSshKey     = "cloud.compute.v1.SshKeyService"
+	svcNetwork    = "cloud.network.v1.NetworkService"
+	svcLB         = "cloud.network.v1.LoadBalancerService"
+	svcKubernetes = "cloud.kubernetes.v1.KubernetesService"
+	svcIam        = "cloud.iam.v1.IamService"
+	svcAccounts   = "cloud.iam.v1.ServiceAccountService"
 )
 
 type states struct {
