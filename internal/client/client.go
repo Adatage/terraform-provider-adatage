@@ -1,5 +1,5 @@
 // Package client calls the Adatage Cloud API: ConnectRPC with JSON bodies over HTTP, signed in as a service
-// account (see the service accounts section of CLOUD.md in the platform repository).
+// account (see the service accounts section of docs/CLOUD.md in the platform repository).
 package client
 
 import (
