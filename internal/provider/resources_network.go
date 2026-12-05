@@ -17,7 +17,7 @@ func sshKeyResource() *Resource {
 			{Name: "id", Kind: String, Computed: true, Stable: true, Path: "name", Desc: "The name of the key."},
 			{Name: "name", Kind: String, Required: true, ForceNew: true, Desc: "The name of the key."},
 			{Name: "public_key", Kind: String, Required: true, ForceNew: true, Desc: "The public key in the authorized_keys format."},
-			{Name: "key_type", Kind: String, Computed: true, Stable: true, Desc: "ssh-ed25519, ssh-rsa and so on."},
+			{Name: "key_type", Kind: String, Computed: true, Stable: true, Desc: "ssh-ed25519 or sk-ssh-ed25519@openssh.com."},
 			{Name: "fingerprint", Kind: String, Computed: true, Stable: true, Desc: "SHA256:... as ssh-keygen prints it."},
 			{Name: "comment", Kind: String, Computed: true, Stable: true},
 			createdAttr("createTime"),

@@ -31,7 +31,7 @@ resource "adatage_ssh_key" "admin" {
 - `created_at` (String) When it was created.
 - `fingerprint` (String) SHA256:... as ssh-keygen prints it.
 - `id` (String) The name of the key.
-- `key_type` (String) ssh-ed25519, ssh-rsa and so on.
+- `key_type` (String) ssh-ed25519 or sk-ssh-ed25519@openssh.com.
 
 ## Import
 

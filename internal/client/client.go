@@ -5,10 +5,8 @@ package client
 import (
 	"bytes"
 	"context"
-	"crypto"
+	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/rsa"
-	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -110,9 +108,9 @@ func (c *Client) assertion() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("credentials: %w", err)
 	}
-	key, ok := parsed.(*rsa.PrivateKey)
+	key, ok := parsed.(ed25519.PrivateKey)
 	if !ok {
-		return "", errors.New("credentials: private_key is not an RSA key")
+		return "", errors.New("credentials: private_key is not an Ed25519 key")
 	}
 	aud := c.creds.TokenURI
 	if aud == "" {
@@ -121,15 +119,10 @@ func (c *Client) assertion() (string, error) {
 	jti := make([]byte, 16)
 	rand.Read(jti)
 	now := time.Now()
-	h, _ := json.Marshal(map[string]string{"alg": "RS256", "typ": "JWT", "kid": c.creds.KeyID})
+	h, _ := json.Marshal(map[string]string{"alg": "EdDSA", "typ": "JWT", "kid": c.creds.KeyID})
 	cl, _ := json.Marshal(map[string]any{"iss": c.creds.ServiceAccountID, "sub": c.creds.ServiceAccountID, "aud": aud, "iat": now.Unix(), "exp": now.Add(10 * time.Minute).Unix(), "jti": b64(jti)})
 	signing := b64(h) + "." + b64(cl)
-	sum := sha256.Sum256([]byte(signing))
-	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
-	if err != nil {
-		return "", err
-	}
-	return signing + "." + b64(sig), nil
+	return signing + "." + b64(ed25519.Sign(key, []byte(signing))), nil
 }
 
 func (c *Client) bearer(ctx context.Context) (string, error) {
