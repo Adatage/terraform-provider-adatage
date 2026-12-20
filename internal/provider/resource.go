@@ -65,7 +65,7 @@ func mods[T any](a Attr, replace, replaceIfConfigured, useState T) []T {
 			out = append(out, replace)
 		}
 	}
-	if a.Computed && a.Stable && !a.ForceNew {
+	if a.Computed && a.Stable {
 		out = append(out, useState)
 	}
 	return out

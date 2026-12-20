@@ -41,6 +41,12 @@ type Attr struct {
 	Enum      string
 	Nested    []Attr
 	KeepPrior bool
+	// Mask is the path in an update mask when it is not the Path: the API groups some fields, such as a route's next_hop.
+	Mask string
+	// Action marks an attribute that is changed by a call of its own, such as starting an instance, and not by the update mask.
+	Action bool
+	// Read computes the value from the whole object, for what no single path holds.
+	Read func(obj map[string]any) any
 }
 
 func camel(s string) string {
@@ -347,6 +353,10 @@ func readValues(attrs []Attr, obj map[string]any, prior Values, nested bool) Val
 		}
 		if !nested && p == nil && !a.Computed && !a.Required {
 			out[a.Name] = nil
+			continue
+		}
+		if a.Read != nil {
+			out[a.Name] = convert(a, a.Read(obj))
 			continue
 		}
 		raw, ok := lookup(obj, a.path())

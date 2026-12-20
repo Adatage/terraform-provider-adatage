@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,17 +12,23 @@ import (
 )
 
 const (
-	svcCompute    = "cloud.compute.v1.ComputeService"
-	svcDisk       = "cloud.compute.v1.DiskService"
-	svcImage      = "cloud.compute.v1.ImageService"
-	svcTemplate   = "cloud.compute.v1.TemplateService"
-	svcSnapshot   = "cloud.compute.v1.SnapshotService"
-	svcSshKey     = "cloud.compute.v1.SshKeyService"
-	svcNetwork    = "cloud.network.v1.NetworkService"
-	svcLB         = "cloud.network.v1.LoadBalancerService"
-	svcKubernetes = "cloud.kubernetes.v1.KubernetesService"
-	svcIam        = "cloud.iam.v1.IamService"
-	svcAccounts   = "cloud.iam.v1.ServiceAccountService"
+	svcInstance       = "cloud.compute.v1.InstanceService"
+	svcTemplate       = "cloud.compute.v1.TemplateService"
+	svcSshKey         = "cloud.compute.v1.SshKeyService"
+	svcCatalog        = "cloud.compute.v1.CatalogService"
+	svcDisk           = "cloud.blockstorage.v1.DiskService"
+	svcImage          = "cloud.blockstorage.v1.ImageService"
+	svcSnapshot       = "cloud.blockstorage.v1.SnapshotService"
+	svcNetwork        = "cloud.network.v1.NetworkService"
+	svcSubnet         = "cloud.network.v1.SubnetService"
+	svcFirewall       = "cloud.network.v1.FirewallRuleService"
+	svcRoute          = "cloud.network.v1.RouteService"
+	svcNatGateway     = "cloud.network.v1.NatGatewayService"
+	svcPublicIP       = "cloud.network.v1.PublicIpService"
+	svcRole           = "cloud.iam.v1.RoleService"
+	svcBinding        = "cloud.iam.v1.BindingService"
+	svcServiceAccount = "cloud.iam.v1.ServiceAccountService"
+	svcZone           = "cloud.fleet.v1.ZoneService"
 )
 
 type states struct {
@@ -39,10 +46,15 @@ func pollUntil(ctx context.Context, fn func() (bool, error)) error {
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("gave up waiting: %w", ctx.Err())
-		case <-time.After(3 * time.Second):
+		case <-pollEvery():
 		}
 	}
 }
+
+// pollInterval is how long to wait between two looks at a resource; the tests make it short.
+var pollInterval = 3 * time.Second
+
+func pollEvery() <-chan time.Time { return time.After(pollInterval) }
 
 func waitState(ctx context.Context, get func() (map[string]any, error), s states) error {
 	return pollUntil(ctx, func() (bool, error) {
@@ -53,12 +65,14 @@ func waitState(ctx context.Context, get func() (map[string]any, error), s states
 		v, _ := lookup(obj, s.path)
 		state, _ := v.(string)
 		if slices.Contains(s.failed, state) {
-			msg, _ := obj["message"].(string)
+			msg, _ := obj["failureMessage"].(string)
 			if msg == "" {
-				msg, _ = obj["errorMessage"].(string)
+				msg, _ = obj["message"].(string)
 			}
+
 			return false, fmt.Errorf("it is in state %s %s", state, msg)
 		}
+
 		return slices.Contains(s.ready, state), nil
 	})
 }
@@ -69,6 +83,7 @@ func waitGone(ctx context.Context, get func() (map[string]any, error)) error {
 		if client.IsNotFound(err) {
 			return true, nil
 		}
+
 		return false, err
 	})
 }
@@ -77,6 +92,7 @@ func lastSegment(s string) string {
 	if i := strings.LastIndex(s, "/"); i >= 0 {
 		return s[i+1:]
 	}
+
 	return s
 }
 
@@ -85,6 +101,7 @@ func ids(kv ...any) Values {
 	for i := 0; i+1 < len(kv); i += 2 {
 		out[kv[i].(string)] = kv[i+1]
 	}
+
 	return out
 }
 
@@ -96,23 +113,8 @@ func str(obj map[string]any, path string) string {
 	case float64:
 		return fmt.Sprintf("%.0f", x)
 	}
-	return ""
-}
 
-func set(body map[string]any, key string, v any) {
-	switch x := v.(type) {
-	case string:
-		if x == "" {
-			return
-		}
-	case int64:
-		if x == 0 {
-			return
-		}
-	case nil:
-		return
-	}
-	body[key] = v
+	return ""
 }
 
 func strList(l []string) []any {
@@ -120,35 +122,43 @@ func strList(l []string) []any {
 	for _, s := range l {
 		out = append(out, s)
 	}
+
 	return out
 }
 
-func strMap(m map[string]any) map[string]any {
-	out := map[string]any{}
-	for k, v := range m {
-		if s, ok := v.(string); ok {
-			out[k] = s
-		}
-	}
-	return out
-}
+// requestID is a new UUID: the API treats a repeated request with the same ID as the same request, so a retry after a lost answer does not
+// make a second resource.
+func requestID() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
 
-func listFind(list map[string]any, field, key, value string) (map[string]any, error) {
-	items, _ := list[field].([]any)
-	for _, it := range items {
-		if m, ok := it.(map[string]any); ok && str(m, key) == value {
-			return m, nil
-		}
-	}
-	return nil, errGone
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
 func idAttr(path string) Attr {
 	return Attr{Name: "id", Desc: "The id.", Kind: String, Computed: true, Stable: true, Path: path}
 }
 
-func createdAttr(path string) Attr {
-	return Attr{Name: "created_at", Desc: "When it was created.", Kind: String, Computed: true, Stable: true, Path: path}
+func createdAttr() Attr {
+	return Attr{Name: "create_time", Desc: "When it was created.", Kind: String, Computed: true, Stable: true, Path: "createTime"}
+}
+
+func etagAttr() Attr {
+	return Attr{Name: "etag", Desc: "Changes with every change of the resource.", Kind: String, Computed: true}
+}
+
+func labelsAttr() Attr {
+	return Attr{Name: "labels", Kind: StringMap, Optional: true, Desc: "Labels to find and group the resource by."}
+}
+
+func descriptionAttr() Attr {
+	return Attr{Name: "description", Kind: String, Optional: true, Desc: "What the resource is for."}
+}
+
+func nameAttr(desc string) Attr {
+	return Attr{Name: "name", Kind: String, Required: true, Desc: desc}
 }
 
 func merge(prior, plan Values) Values {
@@ -161,17 +171,17 @@ func merge(prior, plan Values) Values {
 			out[k] = v
 		}
 	}
+
 	return out
 }
 
-func fieldMask(paths ...string) string {
-	out := make([]string, 0, len(paths))
-	for _, p := range paths {
-		parts := strings.Split(p, ".")
-		for i := range parts {
-			parts[i] = camel(parts[i])
+func asStrings(x any) []string {
+	var out []string
+	for _, v := range asList(x) {
+		if s, ok := v.(string); ok {
+			out = append(out, s)
 		}
-		out = append(out, strings.Join(parts, "."))
 	}
-	return strings.Join(out, ",")
+
+	return out
 }

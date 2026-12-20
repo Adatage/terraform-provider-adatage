@@ -34,14 +34,14 @@ func (p *adatageProvider) Metadata(_ context.Context, _ provider.MetadataRequest
 
 func (p *adatageProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manage Adatage Cloud: compute, networking, load balancing, Kubernetes and access. Sign in with the credentials file of a service account.",
+		Description: "Manage Adatage Cloud: compute, storage, networking and access. Sign in with the credentials file of a service account.",
 		Attributes: map[string]schema.Attribute{
 			"project": schema.StringAttribute{Optional: true, Description: "The id of the project to work in. Defaults to the project of the credentials; environment variable ADATAGE_PROJECT."},
 			"credentials": schema.StringAttribute{Optional: true, Sensitive: true,
 				Description: "The credentials file of a service account (its JSON content, or the path of the file). Environment variable ADATAGE_CREDENTIALS."},
 			"credentials_file": schema.StringAttribute{Optional: true, Description: "The path of the credentials file. Environment variable ADATAGE_CREDENTIALS_FILE."},
 			"access_token":     schema.StringAttribute{Optional: true, Sensitive: true, Description: "An access token, instead of credentials. Environment variable ADATAGE_ACCESS_TOKEN."},
-			"api_url":          schema.StringAttribute{Optional: true, Description: "The address of the API. Defaults to https://api.cloud.adatage.com; environment variable ADATAGE_API_URL."},
+			"api_url":          schema.StringAttribute{Optional: true, Description: "The address of the API: a template with {host}, which is replaced by the service (https://{host}.api.cloud.adatage.com is the default), or one address for every service, such as a local gateway. Environment variable ADATAGE_API_URL."},
 		},
 	}
 }
@@ -71,12 +71,14 @@ func (p *adatageProvider) Configure(ctx context.Context, req provider.ConfigureR
 			return
 		}
 	}
-	c, err := client.New(pick(cfg.APIURL, "ADATAGE_API_URL"), pick(cfg.Project, "ADATAGE_PROJECT"), creds, pick(cfg.AccessToken, "ADATAGE_ACCESS_TOKEN"))
+	c, err := client.New(client.Options{
+		API: pick(cfg.APIURL, "ADATAGE_API_URL"), Project: pick(cfg.Project, "ADATAGE_PROJECT"), Credentials: creds,
+		AccessToken: pick(cfg.AccessToken, "ADATAGE_ACCESS_TOKEN"), Agent: "terraform-provider-adatage/" + p.version,
+	})
 	if err != nil {
 		resp.Diagnostics.AddError("Cannot configure the provider", err.Error()+". Set credentials (or ADATAGE_CREDENTIALS) and project (or ADATAGE_PROJECT).")
 		return
 	}
-	c.Agent = "terraform-provider-adatage/" + p.version
 	resp.ResourceData = c
 	resp.DataSourceData = c
 }
