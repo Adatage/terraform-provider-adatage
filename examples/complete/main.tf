@@ -18,21 +18,37 @@ resource "adatage_network" "main" {
 
 resource "adatage_subnet" "app" {
   network_id = adatage_network.main.id
+  region     = "eu-central-01"
   name       = "app"
-  ip_type    = "ipv4_only"
+  ip_stack   = "dual_stack"
   ipv4_cidr  = "10.20.0.0/24"
 }
 
 resource "adatage_firewall_rule" "ssh" {
-  network_id  = adatage_network.main.id
-  name        = "ssh"
-  direction   = "ingress"
-  action      = "allow"
-  protocol    = "tcp"
-  remote_cidr = "0.0.0.0/0"
-  port_start  = 22
-  port_end    = 22
-  priority    = 100
+  network_id = adatage_network.main.id
+  name       = "ssh"
+  direction  = "ingress"
+  action     = "allow"
+  protocol   = "tcp"
+  ports      = [{ from_port = 22, to_port = 22 }]
+  ranges     = ["0.0.0.0/0"]
+  priority   = 1000
+}
+
+# instances without a public IP reach the internet through a NAT gateway
+resource "adatage_nat_gateway" "out" {
+  network_id = adatage_network.main.id
+  region     = "eu-central-01"
+  name       = "out"
+  subnet_ids = [adatage_subnet.app.id]
+}
+
+resource "adatage_route" "default" {
+  network_id       = adatage_network.main.id
+  name             = "default"
+  destination_cidr = "0.0.0.0/0"
+  next_hop_type    = "nat_gateway"
+  next_hop_id      = adatage_nat_gateway.out.id
 }
 
 resource "adatage_ssh_key" "admin" {
@@ -41,37 +57,34 @@ resource "adatage_ssh_key" "admin" {
 }
 
 data "adatage_image" "debian" {
-  name = "debian-13-genericcloud-amd64"
+  family = "debian-13"
+}
+
+resource "adatage_disk" "data" {
+  zone     = "eu-central-01a"
+  name     = "data"
+  size_gib = 50
 }
 
 resource "adatage_instance" "web" {
-  name          = "web"
-  region_code   = "eu-central-01"
-  zone_code     = "a"
-  series_code   = "A"
-  vcpus         = 2
-  memory_mib    = 4096
-  ssh_key_names = [adatage_ssh_key.admin.name]
+  zone        = "eu-central-01a"
+  name        = "web"
+  series      = "general"
+  vcpus       = 2
+  memory_mib  = 4096
+  ssh_key_ids = [adatage_ssh_key.admin.id]
 
-  disks = [{
-    is_boot     = true
-    auto_delete = true
-    name         = "web-boot"
-    storage_pool = "volumes-standard"
-    size_gib     = 20
-    image        = data.adatage_image.debian.name
-  }]
-
-  nics = [{ subnet_id = adatage_subnet.app.id }]
+  boot_disk          = { image_id = data.adatage_image.debian.id, size_gib = 20 }
+  network_interfaces = [{ subnet_id = adatage_subnet.app.id }]
+  attached_disks     = [{ disk_id = adatage_disk.data.id, device_name = "data" }]
 }
 
 resource "adatage_public_ip" "web" {
-  name        = "web"
-  region_code = "eu-central-01"
-  subnet_id    = adatage_subnet.app.id
-  private_ipv4 = adatage_instance.web.primary_ipv4
+  region = "eu-central-01"
+  name   = "web"
+  nic_id = adatage_instance.web.network_interface_ids[0]
 }
 
-output "web_public_address" {
+output "web_public_ip" {
   value = adatage_public_ip.web.address
 }

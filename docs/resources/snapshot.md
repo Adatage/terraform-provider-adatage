@@ -2,19 +2,19 @@
 page_title: "adatage_snapshot Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A snapshot of an instance.
+  A snapshot of a disk.
 ---
 
 # adatage_snapshot (Resource)
 
-A snapshot of an instance.
+A snapshot of a disk. New disks and boot disks can be made from it.
 
 ## Example Usage
 
 ```terraform
 resource "adatage_snapshot" "before_upgrade" {
-  snapshot_id = "before-upgrade"
-  instance_id = adatage_instance.web.id
+  name           = "before-upgrade"
+  source_disk_id = adatage_disk.data.id
 }
 ```
 
@@ -22,24 +22,22 @@ resource "adatage_snapshot" "before_upgrade" {
 
 ### Required
 
-- `instance_id` (String) The instance it is made from. (changing it replaces the resource; not read back from the API)
-- `snapshot_id` (String) The short name: lowercase letters, numbers and hyphens. (changing it replaces the resource; not read back from the API)
+- `name` (String) The name of the snapshot, unique in the project: lowercase letters, numbers and hyphens.
+- `source_disk_id` (String) The disk to take the snapshot of. (changing it replaces the resource)
 
 ### Optional
 
-- `description` (String) (changing it replaces the resource)
-- `display_name` (String) (changing it replaces the resource)
+- `description` (String) What the resource is for.
+- `labels` (Map of String) Labels to find and group the resource by.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `id` (String) The full name.
-- `memory_mib` (Number) 
-- `region_code` (String) 
-- `series_code` (String) 
-- `status` (String) creating, ready, deleting or error.
-- `vcpus` (Number) 
-- `zone_code` (String) 
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
+- `id` (String) The id.
+- `size_gib` (Number) 
+- `state` (String) pending, ready, deleting or failed.
+- `zone` (String) 
 
 ## Import
 

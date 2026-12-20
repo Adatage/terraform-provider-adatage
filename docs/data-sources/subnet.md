@@ -2,32 +2,34 @@
 page_title: "adatage_subnet Data Source - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  Finds a subnet by name or id.
+  Finds a subnet of a network by name.
 ---
 
 # adatage_subnet (Data Source)
 
-Finds a subnet by name or id.
+Finds a subnet of a network by name.
 
 ## Example Usage
 
 ```terraform
 data "adatage_subnet" "app" {
-  name = "app"
+  network_id = data.adatage_network.main.id
+  name       = "app"
 }
 ```
 
 ## Schema
 
-### Optional
+### Required
 
-- `id` (String) 
 - `name` (String) 
 - `network_id` (String) 
 
 ### Read-Only
 
-- `ip_type` (String) 
+- `gateway_ipv4` (String) 
+- `id` (String) 
+- `ip_stack` (String) 
 - `ipv4_cidr` (String) 
-- `ipv6_cidr` (String) 
+- `region` (String) 
 

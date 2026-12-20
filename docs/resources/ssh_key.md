@@ -2,12 +2,12 @@
 page_title: "adatage_ssh_key Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A public SSH key of the project that instances can be given.
+  A public SSH key of the project that instances can be given with ssh_key_ids.
 ---
 
 # adatage_ssh_key (Resource)
 
-A public SSH key of the project that instances can be given.
+A public SSH key of the project that instances can be given with ssh_key_ids. A key cannot be changed: a new key replaces it.
 
 ## Example Usage
 
@@ -22,16 +22,14 @@ resource "adatage_ssh_key" "admin" {
 
 ### Required
 
-- `name` (String) The name of the key. (changing it replaces the resource)
-- `public_key` (String) The public key in the authorized_keys format. (changing it replaces the resource)
+- `name` (String) The name of the key, unique in the project. (changing it replaces the resource)
+- `public_key` (String) The public key in the authorized_keys format: ssh-ed25519 or sk-ssh-ed25519@openssh.com. (changing it replaces the resource)
 
 ### Read-Only
 
-- `comment` (String) 
-- `created_at` (String) When it was created.
+- `create_time` (String) When it was created.
 - `fingerprint` (String) SHA256:... as ssh-keygen prints it.
-- `id` (String) The name of the key.
-- `key_type` (String) ssh-ed25519 or sk-ssh-ed25519@openssh.com.
+- `id` (String) The id.
 
 ## Import
 

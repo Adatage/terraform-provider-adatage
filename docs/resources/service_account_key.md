@@ -7,7 +7,7 @@ description: |-
 
 # adatage_service_account_key (Resource)
 
-A key of a service account. The credentials (the file to give to the provider, Terraform or a script) are only known when the key is created and are kept, sensitive, in the state.
+A key of a service account. The platform makes the key pair and gives the credentials once; they are kept (sensitive) in the state. A key cannot be changed: a new key replaces it.
 
 ## Example Usage
 
@@ -16,6 +16,7 @@ resource "adatage_service_account_key" "ci" {
   service_account_id = adatage_service_account.ci.id
 }
 
+# the credentials file for the provider or a program
 output "ci_credentials" {
   value     = adatage_service_account_key.ci.credentials
   sensitive = true
@@ -26,21 +27,22 @@ output "ci_credentials" {
 
 ### Required
 
-- `service_account_id` (String) (changing it replaces the resource)
+- `service_account_id` (String) The service account the key signs in as. (changing it replaces the resource)
 
 ### Optional
 
-- `description` (String) (changing it replaces the resource)
-- `expire_time` (String) RFC 3339 time after which the key stops working; it does not expire when empty. (changing it replaces the resource; not read back from the API)
+- `display_name` (String) A name for the key. (changing it replaces the resource)
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `credentials` (String) The credentials file (JSON). (sensitive; not read back from the API)
-- `id` (String) The id.
+- `create_time` (String) When it was created.
+- `credentials` (String) The credentials file, as JSON, for the provider or a program. The platform shows it once, when it makes the key; it is kept in the state. (sensitive; not read back from the API)
+- `id` (String) service_account_id/key_id.
+- `key_id` (String) The id of the key.
+- `public_key_fingerprint` (String) 
 
 ## Import
 
 ```shell
-terraform import adatage_service_account_key.example SERVICE_ACCOUNT_ID/ID
+terraform import adatage_service_account_key.example zones/ZONE/disks/DISK
 ```

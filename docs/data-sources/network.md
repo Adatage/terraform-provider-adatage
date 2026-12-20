@@ -2,12 +2,12 @@
 page_title: "adatage_network Data Source - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  Finds a network by name or id.
+  Finds a network of the project by name.
 ---
 
 # adatage_network (Data Source)
 
-Finds a network by name or id.
+Finds a network of the project by name.
 
 ## Example Usage
 
@@ -19,14 +19,14 @@ data "adatage_network" "main" {
 
 ## Schema
 
-### Optional
+### Required
 
-- `id` (String) 
 - `name` (String) 
 
 ### Read-Only
 
-- `ipv6_enabled` (Boolean) 
+- `description` (String) 
+- `id` (String) 
+- `ipv6_ula_prefix` (String) 
 - `mtu` (Number) 
-- `state` (String) 
 

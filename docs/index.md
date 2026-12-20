@@ -1,12 +1,12 @@
 ---
 page_title: "Provider: Adatage"
 description: |-
-  Manage Adatage Cloud: virtual machines, networks, load balancers, Kubernetes and access.
+  Manage Adatage Cloud: virtual machines, disks, networks and access.
 ---
 
 # Adatage Provider
 
-The Adatage provider manages resources of [Adatage Cloud](https://cloud.adatage.com): compute instances and disks, networks, subnets, firewall rules, public IPs, load balancers, Kubernetes clusters and node pools, and access (roles, service accounts and keys). It works with Terraform and OpenTofu.
+The Adatage provider manages resources of [Adatage Cloud](https://cloud.adatage.com): instances, instance templates, disks, images and snapshots, networks, subnets, firewall rules, routes, NAT gateways, public IPs, SSH keys, and access (roles, service accounts, keys and bindings). It works with Terraform and OpenTofu.
 
 ## Authentication
 
@@ -37,18 +37,23 @@ resource "adatage_network" "main" {
 }
 ```
 
+Lists and objects are attributes, written with `=`: `ports = [{ from_port = 22, to_port = 22 }]`, `boot_disk = { image_id = ... }`.
+
 ## Schema
 
 ### Optional
 
 - `access_token` (String, Sensitive) An access token, instead of credentials. Environment variable `ADATAGE_ACCESS_TOKEN`.
-- `api_url` (String) The address of the API. Defaults to `https://api.cloud.adatage.com`; environment variable `ADATAGE_API_URL`.
+- `api_url` (String) The address of the API: a template with `{host}`, which is replaced by the service (`https://{host}.api.cloud.adatage.com` is the default), or one address for every service, such as a local gateway. Environment variable `ADATAGE_API_URL`.
 - `credentials` (String, Sensitive) The credentials file of a service account (its JSON content, or the path of the file). Environment variable `ADATAGE_CREDENTIALS`.
 - `credentials_file` (String) The path of the credentials file. Environment variable `ADATAGE_CREDENTIALS_FILE`.
 - `project` (String) The id of the project to work in. Defaults to the project of the credentials; environment variable `ADATAGE_PROJECT`.
 
 ## Notes
 
-- Creating instances, disks, networks and clusters waits until they are ready; deleting waits until they are gone.
-- Attributes that only matter at creation (the `disks` and `nics` of an instance, the first `node_pool` of a cluster) are not read back from the API: drift in them is not detected.
+- Creating instances, templates, disks, images, networks and the other resources waits until they are ready; deleting waits until they are gone.
+- Attributes that only matter at creation (`boot_disk`, `template_id` and `password` of an instance) are not read back from the API: drift in them is not detected.
+- A template is made from a stopped instance (`power_state = "stopped"`); an instance made from it (`template_id`) brings the shape, disks and network interfaces of the template, and what the instance sets itself wins.
+- The credentials of a service account key (`adatage_service_account_key`) are shown by the platform once, when it makes the key; they are kept (sensitive) in the state.
+- Kubernetes clusters, load balancers and managed databases are not resources of the provider yet: the platform has no public API for them.
 - Ids are strings, as 64-bit numbers do not fit every tool.

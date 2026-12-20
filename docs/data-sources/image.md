@@ -2,19 +2,18 @@
 page_title: "adatage_image Data Source - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  Finds an image by name, or the newest public image of an operating system and version.
+  Finds a ready image by name, or the newest ready image of a family.
 ---
 
 # adatage_image (Data Source)
 
-Finds an image by name, or the newest public image of an operating system and version.
+Finds a ready image by name, or the newest ready image of a family. Public images of the platform are included.
 
 ## Example Usage
 
 ```terraform
 data "adatage_image" "debian" {
-  os         = "debian"
-  os_version = "13"
+  family = "debian-13"
 }
 ```
 
@@ -22,15 +21,14 @@ data "adatage_image" "debian" {
 
 ### Optional
 
-- `architecture` (String) 
-- `name` (String) The name disks refer to.
-- `os` (String) 
-- `os_version` (String) 
+- `family` (String) The family; the newest ready image of it is found.
+- `name` (String) The name of the image.
 
 ### Read-Only
 
-- `display_name` (String) 
+- `architecture` (String) 
 - `id` (String) 
-- `is_public` (Boolean) 
-- `min_size_bytes` (Number) 
+- `min_disk_gib` (Number) 
+- `os_type` (String) 
+- `public` (Boolean) 
 

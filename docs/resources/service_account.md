@@ -2,19 +2,19 @@
 page_title: "adatage_service_account Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A service account: an identity for programs that holds one role in the project.
+  A service account of the project: an identity for programs, which sign in with a key (adatage_service_account_key).
 ---
 
 # adatage_service_account (Resource)
 
-A service account: an identity for programs that holds one role in the project.
+A service account of the project: an identity for programs, which sign in with a key (adatage_service_account_key). Grant it roles with adatage_iam_binding.
 
 ## Example Usage
 
 ```terraform
 resource "adatage_service_account" "ci" {
-  name = "ci"
-  role = "admin"
+  display_name = "ci"
+  description  = "Deploys from the pipeline"
 }
 ```
 
@@ -22,19 +22,19 @@ resource "adatage_service_account" "ci" {
 
 ### Required
 
-- `name` (String) Lowercase letters, digits and hyphens. (changing it replaces the resource)
-- `role` (String) The id of the role it holds in the project.
+- `display_name` (String) The name of the service account.
 
 ### Optional
 
-- `description` (String) 
-- `disabled` (Boolean) 
-- `display_name` (String) 
+- `description` (String) What the resource is for.
+- `disabled` (Boolean) A disabled service account cannot sign in; its keys stay.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
 - `id` (String) The id.
+- `key_count` (Number) The number of keys.
 
 ## Import
 

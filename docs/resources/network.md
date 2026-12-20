@@ -2,18 +2,19 @@
 page_title: "adatage_network Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A virtual private network (VPC).
+  A virtual private cloud (VPC) network.
 ---
 
 # adatage_network (Resource)
 
-A virtual private network (VPC). Subnets carve it up.
+A virtual private cloud (VPC) network. Subnets carve it up, and its firewall rules and routes apply to every subnet in it.
 
 ## Example Usage
 
 ```terraform
 resource "adatage_network" "main" {
-  name = "main"
+  name   = "main"
+  labels = { env = "prod" }
 }
 ```
 
@@ -21,20 +22,21 @@ resource "adatage_network" "main" {
 
 ### Required
 
-- `name` (String) The name of the network.
+- `name` (String) The name of the network, unique in the project: lowercase letters, numbers and hyphens.
 
 ### Optional
 
-- `ipv6_enabled` (Boolean) Whether the network has an IPv6 range. (changing it replaces the resource)
-- `ipv6_ula` (String) The IPv6 unique local range, chosen when empty. (changing it replaces the resource)
-- `mtu` (Number) The MTU of the network (default chosen by the platform). (changing it replaces the resource)
+- `description` (String) What the resource is for.
+- `labels` (Map of String) Labels to find and group the resource by.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `gateway_mac` (String) The MAC address of the gateways of the network.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
 - `id` (String) The id.
-- `state` (String) pending, provisioning, ready, deleting or error.
+- `ipv6_ula_prefix` (String) The internal IPv6 range of the network, chosen by the platform.
+- `mtu` (Number) The MTU of the network.
+- `state` (String) pending, active, deleting or failed.
 
 ## Import
 

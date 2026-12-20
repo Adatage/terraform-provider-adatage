@@ -7,16 +7,15 @@ description: |-
 
 # adatage_disk (Resource)
 
-A block disk in a zone. Attach it to an instance with the disks block of adatage_instance.
+A block disk in a zone. Attach it to an instance with attached_disks of adatage_instance, or boot an instance from it with boot_disk.
 
 ## Example Usage
 
 ```terraform
 resource "adatage_disk" "data" {
   zone     = "eu-central-01a"
-  disk_id   = "data"
-  disk_type = "volumes-standard"
-  size_gib  = 100
+  name     = "data"
+  size_gib = 100
 }
 ```
 
@@ -24,25 +23,27 @@ resource "adatage_disk" "data" {
 
 ### Required
 
-- `disk_id` (String) The name of the disk in the zone: lowercase letters, numbers and hyphens. (changing it replaces the resource; not read back from the API)
-- `disk_type` (String) The storage pool: volumes-standard or volumes-performance (see the pools of the region). (changing it replaces the resource)
-- `size_gib` (Number) The size in GiB; a disk can only grow.
-- `zone` (String) The zone, for example eu-central-01a. (changing it replaces the resource; not read back from the API)
+- `name` (String) The name of the disk, unique in the project: lowercase letters, numbers and hyphens.
+- `size_gib` (Number) The size in GiB. A disk can grow but never shrink.
+- `zone` (String) The zone, for example eu-central-01a. (changing it replaces the resource)
 
 ### Optional
 
-- `display_name` (String) 
-- `image` (String) A public image to clone; empty for a blank disk. (changing it replaces the resource)
+- `description` (String) What the resource is for.
+- `labels` (Map of String) Labels to find and group the resource by.
+- `source_image_id` (String) An image to fill the disk from; without one or a snapshot the disk is blank. (changing it replaces the resource)
+- `source_snapshot_id` (String) A snapshot to fill the disk from. (changing it replaces the resource)
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `etag` (String) 
-- `id` (String) zones/ZONE/disks/DISK.
-- `phase` (String) 
+- `attached_instance_id` (String) The instance the disk is attached to, if any.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
+- `id` (String) The id.
+- `state` (String) pending, ready, deleting or failed.
 
 ## Import
 
 ```shell
-terraform import adatage_disk.example zones/ZONE/disks/DISK
+terraform import adatage_disk.example ID
 ```

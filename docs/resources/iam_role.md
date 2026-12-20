@@ -2,19 +2,20 @@
 page_title: "adatage_iam_role Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A custom role: a named set of permissions that can be given to members and service accounts.
+  A custom role of the project: a named set of permissions that bindings grant to members.
 ---
 
 # adatage_iam_role (Resource)
 
-A custom role: a named set of permissions that can be given to members and service accounts.
+A custom role of the project: a named set of permissions that bindings grant to members.
 
 ## Example Usage
 
 ```terraform
-resource "adatage_iam_role" "viewer" {
-  name        = "Viewer"
-  permissions = ["compute.instances.list", "compute.instances.get", "network.networks.list"]
+resource "adatage_iam_role" "reader" {
+  slug        = "instance-reader"
+  name        = "Instance reader"
+  permissions = ["compute.instances.get", "compute.instances.list"]
 }
 ```
 
@@ -22,13 +23,19 @@ resource "adatage_iam_role" "viewer" {
 
 ### Required
 
-- `name` (String) The display name; the id is made from it.
-- `permissions` (List of String) Permission names such as compute.instances.list.
+- `name` (String) The display name of the role.
+- `permissions` (List of String) The permissions the role grants, such as compute.instances.get.
+- `slug` (String) The identifier of the role: lowercase letters, numbers and hyphens. It cannot be changed. (changing it replaces the resource)
+
+### Optional
+
+- `description` (String) What the resource is for.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `id` (String) The id.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
+- `id` (String) The slug of the role.
 
 ## Import
 

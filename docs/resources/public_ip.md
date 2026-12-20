@@ -2,23 +2,22 @@
 page_title: "adatage_public_ip Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A public IPv4 address, optionally translated 1:1 (NAT) to a private address that an instance or a load balancer holds in a subnet.
+  A public IPv4 address of a region.
 ---
 
 # adatage_public_ip (Resource)
 
-A public IPv4 address, optionally translated 1:1 (NAT) to a private address that an instance or a load balancer holds in a subnet. Set subnet_id and private_ipv4 together to attach it.
+A public IPv4 address of a region. Set nic_id to attach it to a network interface of an instance: the address is translated 1:1 to the private address of the interface.
 
 ## Example Usage
 
 ```terraform
 resource "adatage_public_ip" "web" {
-  name        = "web"
-  region_code = "eu-central-01"
+  region = "eu-central-01"
+  name   = "web"
 
-  # translated 1:1 to a private address of an instance (or of a load balancer) in the subnet
-  subnet_id    = adatage_subnet.app.id
-  private_ipv4 = adatage_instance.web.primary_ipv4
+  # translated 1:1 to the private address of an interface of an instance
+  nic_id = adatage_instance.web.network_interface_ids[0]
 }
 ```
 
@@ -26,21 +25,25 @@ resource "adatage_public_ip" "web" {
 
 ### Required
 
-- `name` (String) 
-- `region_code` (String) The region, for example eu-central-01. (changing it replaces the resource)
+- `name` (String) The name of the address, unique in the project: lowercase letters, numbers and hyphens.
+- `region` (String) The region, for example eu-central-01. (changing it replaces the resource)
 
 ### Optional
 
-- `private_ipv4` (String) The private address the public address is translated to (required with subnet_id): the address of an instance interface or of a load balancer.
-- `subnet_id` (String) The subnet of the private address the public address is translated to.
+- `description` (String) What the resource is for.
+- `labels` (Map of String) Labels to find and group the resource by.
+- `nic_id` (String) The network interface the address is attached to. Changing it moves the address. (not read back from the API)
+- `private_ipv4_address` (String) Which private address of the interface it is translated to, when the interface has more than one. (not read back from the API)
 
 ### Read-Only
 
 - `address` (String) The public address.
-- `created_at` (String) When it was created.
+- `attached_nic_id` (String) The network interface the address is attached to.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
 - `id` (String) The id.
-- `network_id` (String) 
-- `state` (String) unassociated, pending, active or balanced.
+- `private_address` (String) The private address it is translated to.
+- `state` (String) unassociated, pending or active.
 
 ## Import
 

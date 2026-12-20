@@ -2,20 +2,31 @@
 page_title: "adatage_template Resource - terraform-provider-adatage"
 subcategory: ""
 description: |-
-  A template of an instance (its shape, disks and interfaces) to make instances from.
+  A template made from an instance: its shape, its disks (copied as images the template owns) and its network interfaces.
 ---
 
 # adatage_template (Resource)
 
-A template of an instance (its shape, disks and interfaces) to make instances from.
+A template made from an instance: its shape, its disks (copied as images the template owns) and its network interfaces. Make instances from it with template_id. Stop the instance first.
 
 ## Example Usage
 
 ```terraform
+# stop the instance first: a template is made from a stopped instance
+resource "adatage_instance" "golden" {
+  zone               = "eu-central-01a"
+  name               = "golden"
+  series             = "general"
+  vcpus              = 2
+  memory_mib         = 4096
+  power_state        = "stopped"
+  boot_disk          = { image_id = data.adatage_image.debian.id }
+  network_interfaces = [{ subnet_id = adatage_subnet.app.id }]
+}
+
 resource "adatage_template" "web" {
-  template_id  = "web"
-  instance_id  = adatage_instance.web.id
-  display_name = "Web server"
+  name               = "web"
+  source_instance_id = adatage_instance.golden.id
 }
 ```
 
@@ -23,24 +34,24 @@ resource "adatage_template" "web" {
 
 ### Required
 
-- `instance_id` (String) The instance it is made from. (changing it replaces the resource; not read back from the API)
-- `template_id` (String) The short name: lowercase letters, numbers and hyphens. (changing it replaces the resource; not read back from the API)
+- `name` (String) The name of the template, unique in the project: lowercase letters, numbers and hyphens.
+- `source_instance_id` (String) The instance the template is made from. (changing it replaces the resource)
 
 ### Optional
 
-- `description` (String) (changing it replaces the resource)
-- `display_name` (String) (changing it replaces the resource)
+- `description` (String) What the resource is for.
+- `labels` (Map of String) Labels to find and group the resource by.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
-- `id` (String) The full name.
+- `create_time` (String) When it was created.
+- `etag` (String) Changes with every change of the resource.
+- `id` (String) The id.
 - `memory_mib` (Number) 
-- `region_code` (String) 
-- `series_code` (String) 
-- `status` (String) creating, ready, deleting or error.
+- `region` (String) 
+- `series` (String) The machine series of the instances made from it.
+- `state` (String) pending, ready, deleting or failed.
 - `vcpus` (Number) 
-- `zone_code` (String) 
 
 ## Import
 
