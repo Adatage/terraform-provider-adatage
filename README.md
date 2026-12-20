@@ -1,6 +1,6 @@
 # terraform-provider-adatage
 
-Terraform and OpenTofu provider for Adatage Cloud: instances and templates, disks, images, snapshots, networks, subnets, firewall rules, routes, NAT gateways, public IPs, SSH keys, roles, service accounts and bindings. Documentation for users is in `docs/` (generated, see below); how it works in the platform repository is in `docs/tools/terraform.md`.
+Terraform and OpenTofu provider for Adatage Cloud: instances and templates, disks, images, snapshots, networks, subnets, firewall rules, routes, NAT gateways, public IPs, containers, SSH keys, roles, service accounts and bindings. Documentation for users is in `docs/` (generated, see below); how it works in the platform repository is in `docs/tools/terraform.md`.
 
 ```hcl
 terraform {

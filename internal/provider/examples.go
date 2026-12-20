@@ -44,6 +44,21 @@ resource "adatage_route" "default" {
   next_hop_type    = "nat_gateway"
   next_hop_id      = adatage_nat_gateway.out.id
 }`,
+	"resource.container": `
+resource "adatage_container" "web" {
+  zone      = "eu-central-01a"
+  name      = "web"
+  image     = "docker.io/library/nginx:1.27"
+  subnet_id = adatage_subnet.app.id
+
+  replicas   = 2
+  milli_cpu  = 500
+  memory_mib = 256
+
+  env = {
+    GREETING = "hello"
+  }
+}`,
 	"resource.nat_gateway": `
 resource "adatage_nat_gateway" "out" {
   network_id = adatage_network.main.id
