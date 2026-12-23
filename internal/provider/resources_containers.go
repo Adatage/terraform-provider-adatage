@@ -20,7 +20,7 @@ func containerAttrs() []Attr {
 		{Name: "zone", Kind: String, Required: true, ForceNew: true, Desc: "The zone, for example eu-central-01a."},
 		{Name: "name", Kind: String, Required: true, ForceNew: true, Desc: "The name of the container, unique in the project: lowercase letters, numbers and hyphens."},
 		labelsAttr(),
-		{Name: "image", Kind: String, Required: true, Path: "spec.image", Desc: "The image: a name in the project's registry (web:1.2, or web@sha256:...) or a reference on another registry (docker.io/library/nginx:1.27), which is copied into the project the first time. A tag is resolved to a digest when the container is created or changed."},
+		{Name: "image", Kind: String, Required: true, Path: "spec.image", Desc: "The image: a name in the project's registry (web:1.2, or web@sha256:...) or a reference on another registry (docker.io/library/nginx:1.27), which is copied into the project. A tag is resolved to a digest when the container is created or changed, and copied again when it points elsewhere by then."},
 		{Name: "command", Kind: StringList, Optional: true, Path: "spec.command", Desc: "Replaces the entrypoint of the image."},
 		{Name: "args", Kind: StringList, Optional: true, Path: "spec.args", Desc: "Replaces the arguments of the image."},
 		{Name: "env", Kind: StringMap, Optional: true, Path: "spec.env", Desc: "Environment variables, added to the ones of the image."},

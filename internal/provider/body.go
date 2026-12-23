@@ -128,10 +128,13 @@ func changes(attrs []Attr, plan, state Values) (map[string]any, string) {
 			continue
 		}
 		x, ok := apiValue(a, plan.known(a.Name), true)
-		if !ok {
+		switch {
+		case ok:
+			setPath(out, a.path(), x)
+		case a.Kind != Object || plan.known(a.Name) != nil:
+			// A removed block is named in the mask with no value, which clears it. Anything else without a value is left alone.
 			continue
 		}
-		setPath(out, a.path(), x)
 		p := a.Mask
 		if p == "" {
 			p = a.path()

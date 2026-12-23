@@ -32,7 +32,7 @@ resource "adatage_container" "web" {
 
 ### Required
 
-- `image` (String) The image: a name in the project's registry (web:1.2, or web@sha256:...) or a reference on another registry (docker.io/library/nginx:1.27), which is copied into the project the first time. A tag is resolved to a digest when the container is created or changed.
+- `image` (String) The image: a name in the project's registry (web:1.2, or web@sha256:...) or a reference on another registry (docker.io/library/nginx:1.27), which is copied into the project. A tag is resolved to a digest when the container is created or changed, and copied again when it points elsewhere by then.
 - `name` (String) The name of the container, unique in the project: lowercase letters, numbers and hyphens. (changing it replaces the resource)
 - `subnet_id` (String) The subnet the replicas get their network interfaces in (adatage_subnet). (changing it replaces the resource)
 - `zone` (String) The zone, for example eu-central-01a. (changing it replaces the resource)
