@@ -42,6 +42,13 @@ resource "adatage_container" "web" {
 - `args` (List of String) Replaces the arguments of the image.
 - `command` (List of String) Replaces the entrypoint of the image.
 - `env` (Map of String) Environment variables, added to the ones of the image.
+- `health_check` (Attributes) Asks each replica whether it serves; a replica counts as running only while it passes, and is started again after repeated failures. It connects over the loopback of the replica, so the program has to listen on 0.0.0.0 or 127.0.0.1.
+  - `port` (Number) The port to connect to.
+  - `path` (String) Asked for with an HTTP GET; 200 to 399 passes. Without it, accepting the connection passes.
+  - `interval_seconds` (Number) Seconds between checks, 10 by default.
+  - `timeout_seconds` (Number) Seconds one check may take, 2 by default.
+  - `failure_threshold` (Number) Failed checks in a row before the replica is started again, 3 by default.
+  - `start_period_seconds` (Number) Seconds a new replica has to pass its first check, 60 by default.
 - `labels` (Map of String) Labels to find and group the resource by.
 - `memory_mib` (Number) The memory limit of each replica in MiB.
 - `milli_cpu` (Number) The CPU limit of each replica in thousandths of a CPU: 1000 is one CPU.
