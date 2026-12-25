@@ -52,6 +52,10 @@ resource "adatage_container" "web" {
 - `labels` (Map of String) Labels to find and group the resource by.
 - `memory_mib` (Number) The memory limit of each replica in MiB.
 - `milli_cpu` (Number) The CPU limit of each replica in thousandths of a CPU: 1000 is one CPU.
+- `ports` (Attributes List) The ports of the service address: one address in the network that spreads connections over the running replicas (see service_address). Firewall rules apply to the target port.
+  - `port` (Number) The port of the service address.
+  - `target_port` (Number) The port the replicas listen on, the same as port by default.
+  - `protocol` (String) tcp (the default) or udp.
 - `power_state` (String) running (the default) or stopped. Changing it starts or stops every replica.
 - `replicas` (Number) How many copies run. Changing it adds or removes replicas without touching the others.
 - `restart_policy` (String) always (the default), on_failure or never: what happens when the process of a replica exits.
@@ -67,6 +71,7 @@ resource "adatage_container" "web" {
 - `phase` (String) pending, running, degraded, stopped, deleting or failed.
 - `ready_replicas` (Number) How many replicas run.
 - `region` (String) 
+- `service_address` (String) The address of a container with ports.
 
 ## Import
 

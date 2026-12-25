@@ -24,6 +24,7 @@ const (
 	svcFirewall       = "cloud.network.v1.FirewallRuleService"
 	svcRoute          = "cloud.network.v1.RouteService"
 	svcNatGateway     = "cloud.network.v1.NatGatewayService"
+	svcLoadBalancer   = "cloud.network.v1.LoadBalancerService"
 	svcPublicIP       = "cloud.network.v1.PublicIpService"
 	svcRole           = "cloud.iam.v1.RoleService"
 	svcBinding        = "cloud.iam.v1.BindingService"

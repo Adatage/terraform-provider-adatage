@@ -135,7 +135,7 @@ func allResources() []*Resource {
 	return []*Resource{
 		instanceResource(), templateResource(), sshKeyResource(),
 		diskResource(), imageResource(), snapshotResource(),
-		networkResource(), subnetResource(), firewallRuleResource(), routeResource(), natGatewayResource(), publicIPResource(),
+		networkResource(), subnetResource(), firewallRuleResource(), routeResource(), natGatewayResource(), loadBalancerResource(), publicIPResource(),
 		iamRoleResource(), serviceAccountResource(), serviceAccountKeyResource(), iamBindingResource(),
 		containerResource(),
 	}

@@ -129,6 +129,32 @@ func natGatewayResource() *Resource {
 	})
 }
 
+func loadBalancerResource() *Resource {
+	return standard(Spec{
+		Name:    "load_balancer",
+		Desc:    "A load balancer inside a network: one private address that spreads TCP and UDP connections over network interfaces. Backends see the address of the client, and the firewall rules that matter are those for the target port of the backends.",
+		Service: svcLoadBalancer, Noun: "LoadBalancer", Field: "loadBalancer", IDField: "loadBalancerId", Ready: networkReady,
+		Attrs: []Attr{
+			idAttr("loadBalancerId"),
+			{Name: "network_id", Kind: String, Required: true, ForceNew: true, Desc: "The network of the load balancer."},
+			{Name: "subnet_id", Kind: String, Required: true, ForceNew: true, Desc: "The subnet its address is taken from."},
+			{Name: "ipv4_address", Kind: String, Optional: true, Computed: true, Stable: true, ForceNew: true, Desc: "The address; a free one of the subnet by default."},
+			nameAttr("The name of the load balancer, unique in the project: lowercase letters, numbers and hyphens."),
+			descriptionAttr(),
+			labelsAttr(),
+			{Name: "ports", Kind: List, Required: true, Desc: "The ports of the address.", Nested: []Attr{
+				{Name: "port", Kind: Int, Required: true, Desc: "The port of the address."},
+				{Name: "target_port", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "The port on the backends, the same as port by default."},
+				{Name: "protocol", Kind: String, Required: true, Enum: "LOAD_BALANCER_PROTOCOL_", Desc: "tcp or udp."},
+			}},
+			{Name: "backend_nic_ids", Kind: StringList, Optional: true, Desc: "The network interfaces the connections go to. Without any, connections are refused."},
+			stateAttr("RESOURCE_STATE_"),
+			etagAttr(),
+			createdAttr(),
+		},
+	})
+}
+
 var publicIPReady = states{path: "state", ready: []string{"PUBLIC_IP_STATE_UNASSOCIATED", "PUBLIC_IP_STATE_ACTIVE"}}
 
 func publicIPResource() *Resource {
