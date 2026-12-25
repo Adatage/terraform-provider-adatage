@@ -29,7 +29,7 @@ func containerAttrs() []Attr {
 		{Name: "replicas", Kind: Int, Optional: true, Computed: true, Stable: true, Path: "spec.replicas", Desc: "How many copies run. Changing it adds or removes replicas without touching the others."},
 		{Name: "milli_cpu", Kind: Int, Optional: true, Computed: true, Stable: true, Path: "spec.milliCpu", Desc: "The CPU limit of each replica in thousandths of a CPU: 1000 is one CPU."},
 		{Name: "memory_mib", Kind: Int, Optional: true, Computed: true, Stable: true, Path: "spec.memoryMib", Desc: "The memory limit of each replica in MiB."},
-		{Name: "health_check", Kind: Object, Optional: true, Path: "spec.healthCheck", Desc: "Asks each replica whether it serves; a replica counts as running only while it passes, and is started again after repeated failures. It connects over the loopback of the replica, so the program has to listen on 0.0.0.0 or 127.0.0.1.", Nested: []Attr{
+		{Name: "health_check", Kind: Object, Optional: true, Path: "spec.healthCheck", Desc: "Asks each replica whether it serves; a replica counts as running only while it passes, and is started again after repeated failures. It connects over the loopback of the replica, so the program has to listen on 0.0.0.0 or 127.0.0.1. Without it the HEALTHCHECK of the image is run.", Nested: []Attr{
 			{Name: "port", Kind: Int, Required: true, Desc: "The port to connect to."},
 			{Name: "path", Kind: String, Optional: true, Desc: "Asked for with an HTTP GET; 200 to 399 passes. Without it, accepting the connection passes."},
 			{Name: "interval_seconds", Kind: Int, Optional: true, Desc: "Seconds between checks, 10 by default."},

@@ -42,7 +42,7 @@ resource "adatage_container" "web" {
 - `args` (List of String) Replaces the arguments of the image.
 - `command` (List of String) Replaces the entrypoint of the image.
 - `env` (Map of String) Environment variables, added to the ones of the image.
-- `health_check` (Attributes) Asks each replica whether it serves; a replica counts as running only while it passes, and is started again after repeated failures. It connects over the loopback of the replica, so the program has to listen on 0.0.0.0 or 127.0.0.1.
+- `health_check` (Attributes) Asks each replica whether it serves; a replica counts as running only while it passes, and is started again after repeated failures. It connects over the loopback of the replica, so the program has to listen on 0.0.0.0 or 127.0.0.1. Without it the HEALTHCHECK of the image is run.
   - `port` (Number) The port to connect to.
   - `path` (String) Asked for with an HTTP GET; 200 to 399 passes. Without it, accepting the connection passes.
   - `interval_seconds` (Number) Seconds between checks, 10 by default.
