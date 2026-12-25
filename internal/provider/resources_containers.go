@@ -46,7 +46,7 @@ func containerAttrs() []Attr {
 		{Name: "restart_policy", Kind: String, Optional: true, Computed: true, Stable: true, Path: "spec.restartPolicy", Enum: "RESTART_POLICY_", Desc: "always (the default), on_failure or never: what happens when the process of a replica exits."},
 		{Name: "power_state", Kind: String, Optional: true, Computed: true, Stable: true, Action: true, Path: "spec.desiredState", Enum: "DESIRED_STATE_", Desc: "running (the default) or stopped. Changing it starts or stops every replica."},
 		{Name: "region", Kind: String, Computed: true, Stable: true},
-		{Name: "phase", Kind: String, Computed: true, Path: "status.phase", Enum: "CONTAINER_PHASE_", Desc: "pending, running, degraded, stopped, deleting or failed."},
+		{Name: "phase", Kind: String, Computed: true, Path: "status.phase", Enum: "CONTAINER_PHASE_", Desc: "pulling, pending, running, degraded, stopped, deleting or failed."},
 		{Name: "ready_replicas", Kind: Int, Computed: true, Path: "status.readyReplicas", Desc: "How many replicas run."},
 		{Name: "service_address", Kind: String, Computed: true, Path: "status.serviceAddress", Desc: "The address of a container with ports."},
 		{Name: "image_digest", Kind: String, Computed: true, Path: "status.image.sourceDigest", Desc: "The digest of the image the container runs."},
