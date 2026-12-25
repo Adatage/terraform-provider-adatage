@@ -393,6 +393,21 @@ func (s *Server) create(m *api.Method, noun string, body map[string]any) (map[st
 		}
 	case "NatGateway":
 		obj["externalAddresses"] = []any{"10.0.10.129"}
+	case "LoadBalancer":
+		if obj["ipv4Address"] == nil {
+			obj["ipv4Address"] = "10.20.0.100"
+		}
+		portDefaults(obj["ports"], "")
+	case "Container":
+		spec, _ := obj["spec"].(map[string]any)
+		portDefaults(spec["ports"], "PORT_PROTOCOL_TCP")
+		for k, v := range map[string]any{"replicas": 1, "milliCpu": 500, "memoryMib": "256", "restartPolicy": "RESTART_POLICY_ALWAYS", "desiredState": "DESIRED_STATE_RUNNING"} {
+			if spec[k] == nil {
+				spec[k] = v
+			}
+		}
+		obj["region"] = "eu-central-01"
+		obj["status"] = map[string]any{"phase": "CONTAINER_PHASE_RUNNING", "serviceAddress": "10.20.0.101", "readyReplicas": 1}
 	case "Template":
 		src := s.kind("cloud.compute.v1.InstanceService", "Instance")[str(obj, "sourceInstanceId")]
 		if src == nil {
@@ -709,4 +724,18 @@ func (s *Server) iam(m *api.Method, verb, noun string, body map[string]any) (map
 	}
 
 	return nil, apiError{501, "unimplemented", m.Name + " is not part of the fake API"}
+}
+
+// portDefaults fills in what the services fill in when a port leaves it out.
+func portDefaults(ports any, protocol string) {
+	list, _ := ports.([]any)
+	for _, p := range list {
+		port, _ := p.(map[string]any)
+		if port["targetPort"] == nil {
+			port["targetPort"] = port["port"]
+		}
+		if port["protocol"] == nil && protocol != "" {
+			port["protocol"] = protocol
+		}
+	}
 }

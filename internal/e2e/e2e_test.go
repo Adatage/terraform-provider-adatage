@@ -147,6 +147,21 @@ resource "adatage_iam_binding" "ci" {
   role        = adatage_iam_role.reader.slug
 }
 
+resource "adatage_load_balancer" "front" {
+  network_id = adatage_network.main.id
+  subnet_id  = adatage_subnet.web.id
+  name       = "front"
+  ports      = [{ port = 80, protocol = "tcp" }]
+}
+
+resource "adatage_container" "web" {
+  zone      = "eu-central-01a"
+  name      = "web"
+  image     = "nginx:1.27"
+  subnet_id = adatage_subnet.web.id
+  ports     = [{ port = 80 }]
+}
+
 data "adatage_image" "family" {
   family     = "debian"
   depends_on = [adatage_image.debian]
@@ -245,7 +260,7 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 	first := step{env: "prod", note: "first", power: "stopped", disks: attached, perms: `["compute.instances.get", "compute.instances.list"]`, port: 22, size: 10, vcpus: 2, priority: 100}
 	write(first)
 	out := r.must("apply", "-auto-approve", "-no-color", "-input=false")
-	if !strings.Contains(out, "Apply complete! Resources: 16 added") {
+	if !strings.Contains(out, "Apply complete! Resources: 18 added") {
 		t.Fatalf("first apply:\n%s", out)
 	}
 	if n := api.Count("Instance"); n != 2 {
@@ -299,7 +314,7 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 	}
 
 	r.must("destroy", "-auto-approve", "-no-color", "-input=false")
-	for _, noun := range []string{"Instance", "Template", "Disk", "Network", "Subnet", "PublicIp", "NatGateway", "Role", "ServiceAccount", "SshKey", "Image"} {
+	for _, noun := range []string{"Instance", "Template", "Disk", "Network", "Subnet", "PublicIp", "NatGateway", "Role", "ServiceAccount", "SshKey", "Image", "LoadBalancer", "Container"} {
 		if n := api.Count(noun); n != 0 {
 			t.Errorf("%d %s are left after destroy", n, noun)
 		}
