@@ -398,6 +398,13 @@ func (s *Server) create(m *api.Method, noun string, body map[string]any) (map[st
 			obj["ipv4Address"] = "10.20.0.100"
 		}
 		portDefaults(obj["ports"], "")
+		if h, ok := obj["healthCheck"].(map[string]any); ok {
+			for k, v := range map[string]any{"intervalSeconds": 5, "timeoutSeconds": 3, "healthyThreshold": 2, "unhealthyThreshold": 3} {
+				if h[k] == nil {
+					h[k] = v
+				}
+			}
+		}
 	case "Container":
 		spec, _ := obj["spec"].(map[string]any)
 		portDefaults(spec["ports"], "PORT_PROTOCOL_TCP")

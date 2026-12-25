@@ -25,6 +25,11 @@ A load balancer inside a network: one private address that spreads TCP and UDP c
 
 - `backend_nic_ids` (List of String) The network interfaces the connections go to. Without any, connections are refused.
 - `description` (String) What the resource is for.
+- `health_check` (Attributes) With it, TCP ports send connections only to backends that accept them. Probes come from a reserved address of each backend's subnet; firewall rules do not apply to them.
+  - `interval_seconds` (Number) Seconds between probes, 5 by default.
+  - `timeout_seconds` (Number) Seconds a probe may take, 3 by default.
+  - `healthy_threshold` (Number) Probes in a row that bring a backend back, 2 by default.
+  - `unhealthy_threshold` (Number) Probes in a row that take a backend out, 3 by default.
 - `ipv4_address` (String) The address; a free one of the subnet by default. (changing it replaces the resource)
 - `labels` (Map of String) Labels to find and group the resource by.
 

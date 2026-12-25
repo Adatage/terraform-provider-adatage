@@ -152,6 +152,7 @@ resource "adatage_load_balancer" "front" {
   subnet_id  = adatage_subnet.web.id
   name       = "front"
   ports      = [{ port = 80, protocol = "tcp" }]
+  health_check = { interval_seconds = 10 }
 }
 
 resource "adatage_container" "web" {

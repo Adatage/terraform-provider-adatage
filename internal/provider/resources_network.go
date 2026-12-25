@@ -147,6 +147,12 @@ func loadBalancerResource() *Resource {
 				{Name: "target_port", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "The port on the backends, the same as port by default."},
 				{Name: "protocol", Kind: String, Required: true, Enum: "LOAD_BALANCER_PROTOCOL_", Desc: "tcp or udp."},
 			}},
+			{Name: "health_check", Kind: Object, Optional: true, Desc: "With it, TCP ports send connections only to backends that accept them. Probes come from a reserved address of each backend's subnet; firewall rules do not apply to them.", Nested: []Attr{
+				{Name: "interval_seconds", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "Seconds between probes, 5 by default."},
+				{Name: "timeout_seconds", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "Seconds a probe may take, 3 by default."},
+				{Name: "healthy_threshold", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "Probes in a row that bring a backend back, 2 by default."},
+				{Name: "unhealthy_threshold", Kind: Int, Optional: true, Computed: true, Stable: true, Desc: "Probes in a row that take a backend out, 3 by default."},
+			}},
 			{Name: "backend_nic_ids", Kind: StringList, Optional: true, Desc: "The network interfaces the connections go to. Without any, connections are refused."},
 			stateAttr("RESOURCE_STATE_"),
 			etagAttr(),
