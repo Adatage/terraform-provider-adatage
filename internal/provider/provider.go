@@ -73,7 +73,7 @@ func (p *adatageProvider) Configure(ctx context.Context, req provider.ConfigureR
 	}
 	c, err := client.New(client.Options{
 		API: pick(cfg.APIURL, "ADATAGE_API_URL"), Project: pick(cfg.Project, "ADATAGE_PROJECT"), Credentials: creds,
-		AccessToken: pick(cfg.AccessToken, "ADATAGE_ACCESS_TOKEN"), Agent: "terraform-provider-adatage/" + p.version,
+		AccessToken: pick(cfg.AccessToken, "ADATAGE_ACCESS_TOKEN"), TokenFile: os.Getenv("ADATAGE_ACCESS_TOKEN_FILE"), Agent: "terraform-provider-adatage/" + p.version,
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Cannot configure the provider", err.Error()+". Set credentials (or ADATAGE_CREDENTIALS) and project (or ADATAGE_PROJECT).")

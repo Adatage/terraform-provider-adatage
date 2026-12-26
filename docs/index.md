@@ -43,7 +43,7 @@ Lists and objects are attributes, written with `=`: `ports = [{ from_port = 22, 
 
 ### Optional
 
-- `access_token` (String, Sensitive) An access token, instead of credentials. Environment variable `ADATAGE_ACCESS_TOKEN`.
+- `access_token` (String, Sensitive) An access token, instead of credentials. Environment variable `ADATAGE_ACCESS_TOKEN`. Without both, the provider reads the token from the file named by `ADATAGE_ACCESS_TOKEN_FILE` for every request, as Cloud Shell sets it.
 - `api_url` (String) The address of the API: a template with `{host}`, which is replaced by the service (`https://{host}.api.cloud.adatage.com` is the default), or one address for every service, such as a local gateway. Environment variable `ADATAGE_API_URL`.
 - `credentials` (String, Sensitive) The credentials file of a service account (its JSON content, or the path of the file). Environment variable `ADATAGE_CREDENTIALS`.
 - `credentials_file` (String) The path of the credentials file. Environment variable `ADATAGE_CREDENTIALS_FILE`.

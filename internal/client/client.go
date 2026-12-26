@@ -79,8 +79,10 @@ type Options struct {
 	Project     string
 	Credentials *Credentials
 	AccessToken string
-	HTTP        *http.Client
-	Agent       string
+	// TokenFile holds an access token that somebody else keeps fresh; it is read for every request. AccessToken and Credentials win.
+	TokenFile string
+	HTTP      *http.Client
+	Agent     string
 }
 
 type Client struct {
@@ -89,10 +91,11 @@ type Client struct {
 	HTTP    *http.Client
 	Agent   string
 
-	creds *Credentials
-	mu    sync.Mutex
-	token string
-	until time.Time
+	creds     *Credentials
+	tokenFile string
+	mu        sync.Mutex
+	token     string
+	until     time.Time
 }
 
 func New(o Options) (*Client, error) {
@@ -105,7 +108,7 @@ func New(o Options) (*Client, error) {
 	if o.Project == "" {
 		return nil, errors.New("a project is required")
 	}
-	if o.Credentials == nil && o.AccessToken == "" {
+	if o.Credentials == nil && o.AccessToken == "" && o.TokenFile == "" {
 		return nil, errors.New("credentials or an access token are required")
 	}
 	h := o.HTTP
@@ -113,6 +116,9 @@ func New(o Options) (*Client, error) {
 		h = &http.Client{Timeout: 2 * time.Minute}
 	}
 	c := &Client{API: strings.TrimRight(o.API, "/"), Project: o.Project, HTTP: h, Agent: o.Agent, creds: o.Credentials, token: o.AccessToken}
+	if o.Credentials == nil && o.AccessToken == "" {
+		c.tokenFile = o.TokenFile
+	}
 	if o.AccessToken != "" {
 		c.until = time.Now().Add(100 * 365 * 24 * time.Hour)
 	}
@@ -167,6 +173,18 @@ func (c *Client) assertion() (string, error) {
 }
 
 func (c *Client) bearer(ctx context.Context) (string, error) {
+	if c.tokenFile != "" {
+		raw, err := os.ReadFile(c.tokenFile)
+		if err != nil {
+			return "", fmt.Errorf("read the access token file: %w", err)
+		}
+		token := strings.TrimSpace(string(raw))
+		if token == "" {
+			return "", errors.New("the access token file is empty")
+		}
+
+		return token, nil
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.token != "" && time.Now().Before(c.until) {
