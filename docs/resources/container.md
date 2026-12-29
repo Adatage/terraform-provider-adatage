@@ -68,7 +68,7 @@ resource "adatage_container" "web" {
 - `etag` (String) Changes with every change of the resource.
 - `id` (String) The id.
 - `image_digest` (String) The digest of the image the container runs.
-- `phase` (String) pending, running, degraded, stopped, deleting or failed.
+- `phase` (String) pulling, pending, running, degraded, stopped, deleting or failed.
 - `ready_replicas` (Number) How many replicas run.
 - `region` (String) 
 - `service_address` (String) The address of a container with ports.

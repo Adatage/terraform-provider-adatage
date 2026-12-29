@@ -161,6 +161,13 @@ resource "adatage_container" "web" {
   image     = "nginx:1.27"
   subnet_id = adatage_subnet.web.id
   ports     = [{ port = 80 }]
+  health_check = { port = 80 }
+}
+
+resource "adatage_app" "shop" {
+  zone = "eu-central-01a"
+  name = "shop"
+  @APP@
 }
 
 data "adatage_image" "family" {
@@ -176,6 +183,7 @@ type run struct {
 	dir string
 	env []string
 	api *fake.Server
+	url string
 }
 
 func (r *run) tofu(args ...string) (string, int) {
@@ -214,7 +222,9 @@ func (r *run) must(args ...string) string {
 	return out
 }
 
-func TestApplyChangeAndDestroy(t *testing.T) {
+// start builds the provider and serves the fake API to it.
+func start(t *testing.T) *run {
+	t.Helper()
 	if _, err := exec.LookPath("tofu"); err != nil {
 		t.Skip("OpenTofu is not installed")
 	}
@@ -238,19 +248,58 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 
 	api := fake.New()
 	srv := httptest.NewServer(api)
-	defer srv.Close()
+	t.Cleanup(srv.Close)
 
 	dir := filepath.Join(work, "config")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	r := &run{t: t, api: api, dir: dir, env: append(os.Environ(), "TF_CLI_CONFIG_FILE="+rc, "TF_IN_AUTOMATION=1", "TF_DATA_DIR="+filepath.Join(work, "data"), "ADATAGE_PROJECT=42")}
+	return &run{t: t, url: srv.URL, api: api, dir: dir, env: append(os.Environ(), "TF_CLI_CONFIG_FILE="+rc, "TF_IN_AUTOMATION=1", "TF_DATA_DIR="+filepath.Join(work, "data"), "ADATAGE_PROJECT=42")}
+}
+
+// TestFailedFirstBuild checks that an app whose first build fails stays known, so that destroy removes it.
+func TestFailedFirstBuild(t *testing.T) {
+	r := start(t)
+	cfg := `terraform {
+  required_providers {
+    adatage = { source = "adatage/adatage" }
+  }
+}
+provider "adatage" {
+  api_url      = "` + r.url + `"
+  project      = "42"
+  access_token = "test"
+}
+resource "adatage_app" "shop" {
+  zone       = "eu-central-01a"
+  name       = "shop"
+  repository = { url = "https://github.com/acme/shop", branch = "broken" }
+}
+`
+	if err := os.WriteFile(filepath.Join(r.dir, "main.tf"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := r.tofu("apply", "-auto-approve", "-no-color", "-input=false"); code == 0 || !strings.Contains(out, "The build failed.") {
+		t.Fatalf("a failed first build should fail the apply with its reason (exit %d):\n%s", code, out)
+	}
+	if n := r.api.Count("App"); n != 1 {
+		t.Fatalf("apps = %d, want the one that failed", n)
+	}
+	r.must("destroy", "-auto-approve", "-no-color", "-input=false")
+	if n := r.api.Count("App"); n != 0 {
+		t.Errorf("%d apps are left after destroy", n)
+	}
+}
+
+func TestApplyChangeAndDestroy(t *testing.T) {
+	r := start(t)
+	api, dir := r.api, r.dir
 	type step struct {
-		env, note, power, disks, perms string
-		port, size, vcpus, priority    int
+		env, note, power, disks, perms, app string
+		port, size, vcpus, priority         int
 	}
 	write := func(st step) {
-		cfg := strings.NewReplacer("@API@", srv.URL, "@ENV@", st.env, "@NOTE@", st.note, "@POWER@", st.power, "@DISKS@", st.disks, "@PERMS@", st.perms,
+		cfg := strings.NewReplacer("@API@", r.url, "@ENV@", st.env, "@NOTE@", st.note, "@POWER@", st.power, "@DISKS@", st.disks, "@PERMS@", st.perms, "@APP@", st.app,
 			"@PORT@", fmt.Sprint(st.port), "@SIZE@", fmt.Sprint(st.size), "@VCPUS@", fmt.Sprint(st.vcpus), "@PRIORITY@", fmt.Sprint(st.priority)).Replace(configTemplate)
 		if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(cfg), 0o644); err != nil {
 			t.Fatal(err)
@@ -258,10 +307,14 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 	}
 
 	attached := `[{ disk_id = adatage_disk.data.id, device_name = "data" }]`
-	first := step{env: "prod", note: "first", power: "stopped", disks: attached, perms: `["compute.instances.get", "compute.instances.list"]`, port: 22, size: 10, vcpus: 2, priority: 100}
+	first := step{env: "prod", note: "first", power: "stopped", disks: attached, perms: `["compute.instances.get", "compute.instances.list"]`, port: 22, size: 10, vcpus: 2, priority: 100,
+		app: `repository = { url = "https://github.com/acme/shop" }
+  port = 3000
+  env = { MODE = "a" }
+  secrets = { TOKEN = "one", OLD = "x" }`}
 	write(first)
 	out := r.must("apply", "-auto-approve", "-no-color", "-input=false")
-	if !strings.Contains(out, "Apply complete! Resources: 18 added") {
+	if !strings.Contains(out, "Apply complete! Resources: 19 added") {
 		t.Fatalf("first apply:\n%s", out)
 	}
 	if n := api.Count("Instance"); n != 2 {
@@ -284,11 +337,15 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 	second := first
 	second.env, second.note, second.port, second.size, second.vcpus, second.priority = "staging", "second", 2222, 20, 4, 200
 	second.perms = `["compute.instances.get"]`
+	second.app = `image = { image = "ghcr.io/acme/shop:2" }
+  port = 3000
+  secrets = { TOKEN = "two" }
+  power_state = "stopped"`
 	write(second)
 	out = r.must("apply", "-auto-approve", "-no-color", "-input=false")
 	for _, want := range []string{"adatage_network.main will be updated in-place", "adatage_firewall_rule.ssh will be updated in-place", "adatage_instance.source will be updated in-place", "adatage_disk.data will be updated in-place",
 		"adatage_subnet.web will be updated in-place", "adatage_nat_gateway.out will be updated in-place", "adatage_route.default will be updated in-place", "adatage_public_ip.web will be updated in-place",
-		"adatage_image.debian will be updated in-place", "adatage_template.web will be updated in-place", "adatage_iam_role.reader will be updated in-place", "adatage_service_account.ci will be updated in-place"} {
+		"adatage_image.debian will be updated in-place", "adatage_template.web will be updated in-place", "adatage_iam_role.reader will be updated in-place", "adatage_service_account.ci will be updated in-place", "adatage_app.shop will be updated in-place"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the change did not %q:\n%s", want, out)
 		}
@@ -314,8 +371,19 @@ func TestApplyChangeAndDestroy(t *testing.T) {
 		}
 	}
 
+	app := api.One("App")
+	if s := fmt.Sprint(app["spec"], app["status"]); strings.Contains(s, "repository") || strings.Contains(s, "MODE") || strings.Contains(s, "OLD") || !strings.Contains(s, "TOKEN") || !strings.Contains(s, "ghcr.io/acme/shop:2") || !strings.Contains(s, "DESIRED_STATE_STOPPED") {
+		t.Errorf("the app was not changed as asked: %s", s)
+	}
+	broken := third
+	broken.app = `repository = { url = "https://github.com/acme/shop", branch = "broken" }`
+	write(broken)
+	if out, code := r.tofu("apply", "-auto-approve", "-no-color", "-input=false"); code == 0 || !strings.Contains(out, "The build failed.") {
+		t.Errorf("a failed build should fail the apply with its reason (exit %d):\n%s", code, out)
+	}
+
 	r.must("destroy", "-auto-approve", "-no-color", "-input=false")
-	for _, noun := range []string{"Instance", "Template", "Disk", "Network", "Subnet", "PublicIp", "NatGateway", "Role", "ServiceAccount", "SshKey", "Image", "LoadBalancer", "Container"} {
+	for _, noun := range []string{"Instance", "Template", "Disk", "Network", "Subnet", "PublicIp", "NatGateway", "Role", "ServiceAccount", "SshKey", "Image", "LoadBalancer", "Container", "App"} {
 		if n := api.Count(noun); n != 0 {
 			t.Errorf("%d %s are left after destroy", n, noun)
 		}

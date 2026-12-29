@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -66,6 +67,21 @@ func (s *Server) Count(noun string) int {
 	}
 
 	return n
+}
+
+// One is a copy of the only resource of a kind, or nil.
+func (s *Server) One(noun string) map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, m := range s.items {
+		if strings.HasSuffix(k, "|"+noun) {
+			for _, obj := range m {
+				return clone(obj)
+			}
+		}
+	}
+
+	return nil
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -288,6 +304,14 @@ func (s *Server) handle(m *api.Method, body map[string]any) (map[string]any, err
 		return s.disks(m, body)
 	case "AssociatePublicIp", "DisassociatePublicIp":
 		return s.publicIP(m, body)
+	case "StartApp", "StopApp":
+		app := s.kind(m.Service, "App")[str(body, "appId")]
+		if app == nil {
+			return nil, notFound("the app")
+		}
+		set(app, "spec.desiredState", map[string]string{"StartApp": "DESIRED_STATE_RUNNING", "StopApp": "DESIRED_STATE_STOPPED"}[m.Name])
+
+		return clone(app), nil
 	}
 	switch verb {
 	case "Create":
@@ -408,6 +432,9 @@ func (s *Server) create(m *api.Method, noun string, body map[string]any) (map[st
 	case "Container":
 		spec, _ := obj["spec"].(map[string]any)
 		portDefaults(spec["ports"], "PORT_PROTOCOL_TCP")
+		if h, ok := spec["healthCheck"].(map[string]any); ok && h["intervalSeconds"] == nil {
+			h["intervalSeconds"], h["path"] = 10, ""
+		}
 		for k, v := range map[string]any{"replicas": 1, "milliCpu": 500, "memoryMib": "256", "restartPolicy": "RESTART_POLICY_ALWAYS", "desiredState": "DESIRED_STATE_RUNNING"} {
 			if spec[k] == nil {
 				spec[k] = v
@@ -415,6 +442,19 @@ func (s *Server) create(m *api.Method, noun string, body map[string]any) (map[st
 		}
 		obj["region"] = "eu-central-01"
 		obj["status"] = map[string]any{"phase": "CONTAINER_PHASE_RUNNING", "serviceAddress": "10.20.0.101", "readyReplicas": 1}
+	case "App":
+		spec, _ := obj["spec"].(map[string]any)
+		if (spec["repository"] == nil) == (spec["image"] == nil) {
+			return nil, invalid("spec.repository or spec.image is required")
+		}
+		for k, v := range map[string]any{"replicas": 1, "milliCpu": 500, "memoryMib": "512", "port": 8080, "desiredState": "DESIRED_STATE_RUNNING"} {
+			if spec[k] == nil {
+				spec[k] = v
+			}
+		}
+		if err := s.deploy(obj, spec, body["secrets"]); err != nil {
+			return nil, err
+		}
 	case "Template":
 		src := s.kind("cloud.compute.v1.InstanceService", "Instance")[str(obj, "sourceInstanceId")]
 		if src == nil {
@@ -511,6 +551,9 @@ func (s *Server) update(m *api.Method, noun string, body map[string]any) (map[st
 		return nil, notFound("the " + strings.ToLower(noun))
 	}
 	mask := str(body, "updateMask")
+	if noun == "App" {
+		return s.updateApp(cur, patch, mask, body)
+	}
 	if mask == "" {
 		return nil, invalid("update_mask is required")
 	}
@@ -539,6 +582,80 @@ func (s *Server) update(m *api.Method, noun string, body map[string]any) (map[st
 	}
 
 	return s.answer(m, noun, str(patch, id), res, cur), nil
+}
+
+// deploy gives an app a deployment, which fails for the branch "broken".
+func (s *Server) deploy(app, spec map[string]any, secrets any) error {
+	id, state, message := s.id(), "DEPLOYMENT_STATE_ACTIVE", ""
+	if str(spec, "repository.branch") == "broken" {
+		state, message = "DEPLOYMENT_STATE_FAILED", "The build failed."
+	}
+	s.kind("cloud.apps.v1.DeploymentService", "Deployment")[id] = map[string]any{"deploymentId": id, "state": state, "message": message}
+	names := map[string]any{}
+	old, _ := get(app, "status.secretNames").([]any)
+	for _, n := range old {
+		names[n.(string)] = true
+	}
+	set, _ := secrets.(map[string]any)
+	for n := range set {
+		names[n] = true
+	}
+	var list []string
+	for n := range names {
+		list = append(list, n)
+	}
+	sort.Strings(list)
+	var out []any
+	for _, n := range list {
+		out = append(out, n)
+	}
+	app["status"] = map[string]any{"phase": "APP_PHASE_RUNNING", "url": "https://" + str(app, "name") + "-1.example.app", "latestDeploymentId": id, "activeDeploymentId": id, "secretNames": out}
+
+	return nil
+}
+
+func (s *Server) updateApp(cur, patch map[string]any, mask string, body map[string]any) (map[string]any, error) {
+	spec := cur["spec"].(map[string]any)
+	remove, _ := body["removeSecrets"].([]any)
+	set2, _ := body["setSecrets"].(map[string]any)
+	if mask == "" && len(remove) == 0 && len(set2) == 0 {
+		return nil, invalid("update_mask is required")
+	}
+	redeploy := len(remove) > 0 || len(set2) > 0
+	for _, p := range strings.FieldsFunc(mask, func(r rune) bool { return r == ',' }) {
+		v := get(patch, p)
+		switch p {
+		case "spec.repository", "spec.image":
+			if v == nil {
+				return nil, invalid("spec.repository or spec.image is required")
+			}
+			delete(spec, "repository")
+			delete(spec, "image")
+		}
+		redeploy = redeploy || p != "labels" && p != "spec.replicas"
+		if v == nil {
+			set(cur, p, nil)
+
+			continue
+		}
+		set(cur, p, v)
+	}
+	old, _ := get(cur, "status.secretNames").([]any)
+	var keep []any
+	for _, n := range old {
+		if !slices.Contains(remove, n) {
+			keep = append(keep, n)
+		}
+	}
+	set(cur, "status.secretNames", keep)
+	if redeploy {
+		if err := s.deploy(cur, spec, body["setSecrets"]); err != nil {
+			return nil, err
+		}
+	}
+	cur["etag"] = s.id()
+
+	return clone(cur), nil
 }
 
 func (s *Server) power(m *api.Method, body map[string]any) (map[string]any, error) {

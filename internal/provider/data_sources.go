@@ -137,6 +137,6 @@ func allResources() []*Resource {
 		diskResource(), imageResource(), snapshotResource(),
 		networkResource(), subnetResource(), firewallRuleResource(), routeResource(), natGatewayResource(), loadBalancerResource(), publicIPResource(),
 		iamRoleResource(), serviceAccountResource(), serviceAccountKeyResource(), iamBindingResource(),
-		containerResource(),
+		containerResource(), appResource(),
 	}
 }

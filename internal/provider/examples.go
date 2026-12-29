@@ -59,6 +59,23 @@ resource "adatage_container" "web" {
     GREETING = "hello"
   }
 }`,
+	"resource.app": `
+resource "adatage_app" "shop" {
+  zone = "eu-central-01a"
+  name = "shop"
+
+  repository = {
+    url    = "https://github.com/acme/shop"
+    branch = "main"
+  }
+
+  port        = 3000
+  health_path = "/healthz"
+  replicas    = 2
+
+  env     = { NODE_ENV = "production" }
+  secrets = { DATABASE_URL = var.database_url }
+}`,
 	"resource.nat_gateway": `
 resource "adatage_nat_gateway" "out" {
   network_id = adatage_network.main.id

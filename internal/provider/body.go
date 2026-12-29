@@ -128,6 +128,9 @@ func changes(attrs []Attr, plan, state Values) (map[string]any, string) {
 			continue
 		}
 		x, ok := apiValue(a, plan.known(a.Name), true)
+		if want, set := plan[a.Name]; a.Kind == StringMap && !a.Computed && set && want == nil {
+			x, ok = map[string]any{}, true
+		}
 		switch {
 		case ok:
 			setPath(out, a.path(), x)

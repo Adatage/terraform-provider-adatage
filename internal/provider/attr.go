@@ -367,12 +367,46 @@ func readValues(attrs []Attr, obj map[string]any, prior Values, nested bool) Val
 			}
 			continue
 		}
-		out[a.Name] = keepSpelling(a, p, convert(a, raw))
+		out[a.Name] = keepSpelling(a, p, unset(a, p, convert(a, raw)))
 		if a.KeepPrior && out[a.Name] == "" && p != nil {
 			out[a.Name] = p
 		}
 	}
 	return out
+}
+
+// unset takes out of a nested value what the configuration leaves out: the API answers with an empty text or its default there, which
+// Terraform would take for a change. Without a configuration, as in an import, only what is empty is left out.
+func unset(a Attr, prior, got any) any {
+	switch a.Kind {
+	case Object:
+		m, ok := got.(map[string]any)
+		if !ok {
+			return got
+		}
+		had, known := prior.(map[string]any)
+		for _, n := range a.Nested {
+			switch {
+			case n.Computed || n.Required || had[n.Name] != nil:
+				m[n.Name] = unset(n, had[n.Name], m[n.Name])
+			case known || norm(m[n.Name]) == nil || m[n.Name] == int64(0):
+				m[n.Name] = nil
+			}
+		}
+	case List:
+		had := asList(prior)
+		item := a
+		item.Kind = Object
+		for i, x := range asList(got) {
+			if i < len(had) && len(had) == len(asList(got)) {
+				unset(item, had[i], x)
+			} else {
+				unset(item, nil, x)
+			}
+		}
+	}
+
+	return got
 }
 
 // keepSpelling returns what the plan or state had when the API's value only differs in what Terraform treats as
