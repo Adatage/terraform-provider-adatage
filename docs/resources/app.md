@@ -40,7 +40,8 @@ resource "adatage_app" "shop" {
 ### Optional
 
 - `env` (Map of String) Variables of the application, also set while it is built. Changing them does not build it again. PORT is set by the platform.
-- `health_path` (String) Asked for with an HTTP GET; a new version serves once it answers 200 to 399. Without it, an open port is enough.
+- `exposure` (String) public (the default) gives the application an https address. private is for one that nobody calls, such as a scheduler or a worker: it reaches the internet and nothing reaches it.
+- `health_path` (String) Asked for with an HTTP GET; a new version serves once it answers 200 to 399. Without it, an open port is enough. It needs a port.
 - `image` (Attributes) Runs a container image. Either this or repository is set.
   - `image` (String) The image: one of the project's registry (web:1.2) or a public one (ghcr.io/acme/web:1.2).
   - `command` (List of String) Replaces the entrypoint of the image.
@@ -48,7 +49,7 @@ resource "adatage_app" "shop" {
 - `labels` (Map of String) Labels to find and group the resource by.
 - `memory_mib` (Number) The memory limit of each replica in MiB.
 - `milli_cpu` (Number) The CPU limit of each replica in thousandths of a CPU: 1000 is one CPU.
-- `port` (Number) The port the application listens on, on 0.0.0.0; it finds it in PORT. 8080 by default.
+- `port` (Number) The port the application listens on, on 0.0.0.0; it finds it in PORT. 8080 by default for a public application. A private one may set 0 to listen on nothing: then it only has to keep running.
 - `power_state` (String) running (the default) or stopped.
 - `replicas` (Number) How many copies run, 1 to 50.
 - `repository` (Attributes) Builds the application from a public Git repository. Either this or image is set.
@@ -65,7 +66,7 @@ resource "adatage_app" "shop" {
 - `etag` (String) Changes with every change of the resource.
 - `id` (String) The id.
 - `phase` (String) deploying, running, degraded, stopped, failed or deleting.
-- `url` (String) The public address, empty while the platform has none for it.
+- `url` (String) The public address, empty for a private application.
 
 ## Import
 
