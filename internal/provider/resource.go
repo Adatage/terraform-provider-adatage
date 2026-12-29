@@ -221,6 +221,10 @@ func (r *genericResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	ids, err := r.spec.Create(ctx, r.c, plan)
 	if err != nil {
+		// What was made before it failed is kept in the state, so that the next apply replaces it and destroy removes it.
+		if ids.Str("id") != "" {
+			r.save(&resp.State, &resp.Diagnostics, mergeKnown(plan, ids))
+		}
 		r.fail(&resp.Diagnostics, "create", err)
 		return
 	}
