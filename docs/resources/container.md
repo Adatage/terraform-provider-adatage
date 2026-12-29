@@ -57,6 +57,7 @@ resource "adatage_container" "web" {
   - `target_port` (Number) The port the replicas listen on, the same as port by default.
   - `protocol` (String) tcp (the default) or udp.
 - `power_state` (String) running (the default) or stopped. Changing it starts or stops every replica.
+- `public_port` (Number) The TCP port of ports that gets an HTTPS address on the internet (see public_url). The port has to speak HTTP. Without one the service is reached only in its network. The organization needs public addresses for containers enabled.
 - `replicas` (Number) How many copies run. Changing it adds or removes replicas without touching the others.
 - `restart_policy` (String) always (the default), on_failure or never: what happens when the process of a replica exits.
 - `user` (String) The user the process runs as: a name or a number, optionally followed by :group.
@@ -69,6 +70,7 @@ resource "adatage_container" "web" {
 - `id` (String) The id.
 - `image_digest` (String) The digest of the image the container runs.
 - `phase` (String) pulling, pending, running, degraded, stopped, deleting or failed.
+- `public_url` (String) The address on the internet of a container with a public_port. It appears a moment after the port is set.
 - `ready_replicas` (Number) How many replicas run.
 - `region` (String) 
 - `service_address` (String) The address of a container with ports.
